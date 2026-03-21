@@ -10,15 +10,16 @@ public static class SampleData
         new Product { Id = 2, Name = "Mouse", Category = "Electronics", Price = 100 },
         new Product { Id = 3, Name = "Desk", Category = "Furniture", Price = 800 },
         new Product { Id = 4, Name = "Chair", Category = "Furniture", Price = 500 },
-        new Product { Id = 5, Name = "Headphones", Category = "Electronics", Price = 300 }
+        new Product { Id = 5, Name = "Headphones", Category = "Electronics", Price = 300 },
+        new Product { Id = 6, Name = "Notebook (papierowy)", Category = "Books", Price = 25 }
     };
 
     public static List<Customer> Customers = new()
     {
-        new Customer { Id = 1, Name = "Jan Kowalski", IsVip = false },
-        new Customer { Id = 2, Name = "Anna Nowak", IsVip = true },
-        new Customer { Id = 3, Name = "Piotr Zielinski", IsVip = false },
-        new Customer { Id = 4, Name = "Katarzyna Wisniewska", IsVip = false }
+        new Customer { Id = 1, Name = "Jan Kowalski", City = "Warszawa", IsVip = false },
+        new Customer { Id = 2, Name = "Anna Nowak", City = "Krakow", IsVip = true },
+        new Customer { Id = 3, Name = "Piotr Zielinski", City = "Warszawa", IsVip = false },
+        new Customer { Id = 4, Name = "Katarzyna Wisniewska", City = "Wroclaw", IsVip = false }
     };
 
     public static List<Order> Orders = new()
@@ -54,7 +55,8 @@ public static class SampleData
             Status = OrderStatus.Processing,
             Items = new List<OrderItem>
             {
-                new OrderItem { Product = Products[3], Quantity = 4 }
+                new OrderItem { Product = Products[3], Quantity = 4 },
+                new OrderItem { Product = Products[5], Quantity = 2 }
             }
         },
         new Order
