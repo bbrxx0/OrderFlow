@@ -1,4 +1,5 @@
 using OrderFlow.Console.Data;
+using OrderFlow.Console.Models;
 using OrderFlow.Console.Services;
 
 // ============================================================
@@ -57,3 +58,42 @@ void PrintValidationResult(List<string> errors)
         }
     }
 }
+
+// ============================================================
+// Zadanie 3 - Action, Func, Predicate
+// ============================================================
+Console.WriteLine("\n\n========== ZADANIE 3: Predicate / Action / Func ==========");
+
+var processor = new OrderProcessor(SampleData.Orders);
+
+Console.WriteLine("\nZamowienia VIP (Predicate<Order>):");
+processor.Filter(OrderProcessor.BelongsToVip).ForEach(o => OrderProcessor.PrintSummary(o));
+
+Console.WriteLine("\nZamowienia o wysokiej wartosci > 1000 zl (Predicate<Order>):");
+processor.Filter(OrderProcessor.IsHighValue).ForEach(o => OrderProcessor.PrintSummary(o));
+
+Console.WriteLine("\nWypisanie wszystkich zamowien (Action<Order>):");
+processor.ForEach(OrderProcessor.PrintSummary);
+
+Console.WriteLine("\nOznaczanie nowych zamowien jako Processing (Action<Order>):");
+processor.ForEach(OrderProcessor.MarkAsProcessing);
+processor.ForEach(OrderProcessor.PrintSummary);
+
+Console.WriteLine("\nProjekcja na typ anonimowy (Func<Order, T>):");
+var projected = processor.Project(o => new { o.Id, Klient = o.Customer.Name, o.TotalAmount });
+foreach (var item in projected)
+{
+    Console.WriteLine($"  #{item.Id} | {item.Klient} | {item.TotalAmount} zl");
+}
+
+Console.WriteLine("\nAgregacje (Func<IEnumerable<Order>, decimal>):");
+Console.WriteLine($"  Suma:    {processor.Aggregate(OrderProcessor.SumTotal)} zl");
+Console.WriteLine($"  Srednia: {processor.Aggregate(OrderProcessor.AverageTotal):F2} zl");
+Console.WriteLine($"  Max:     {processor.Aggregate(OrderProcessor.MaxTotal)} zl");
+
+Console.WriteLine("\nLancuch: filtruj (Predicate) -> sortuj (Func) -> top 2 -> wypisz (Action):");
+processor.ShowTopN(
+    o => o.Status != OrderStatus.Cancelled,
+    o => o.TotalAmount,
+    2,
+    OrderProcessor.PrintSummary);
