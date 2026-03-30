@@ -97,3 +97,44 @@ processor.ShowTopN(
     o => o.TotalAmount,
     2,
     OrderProcessor.PrintSummary);
+
+// ============================================================
+// Zadanie 4 - LINQ (method i query syntax)
+// ============================================================
+Console.WriteLine("\n\n========== ZADANIE 4: LINQ ==========");
+
+Console.WriteLine("\n1) Zamowienia i suma kwot per miasto klienta (Join, method syntax):");
+foreach (var row in OrderQueries.OrdersByCity(SampleData.Orders, SampleData.Customers))
+{
+    Console.WriteLine($"  {row.City}: {row.OrderCount} zamowien, suma {row.TotalAmount} zl");
+}
+
+Console.WriteLine("\n2) Zamowienia posortowane wg wartosci (query syntax):");
+foreach (var row in OrderQueries.OrdersBySize(SampleData.Orders))
+{
+    Console.WriteLine($"  #{row.OrderId}: {row.ItemCount} pozycji, {row.Total} zl");
+}
+
+Console.WriteLine("\n3) Wszystkie zakupione produkty, splaszczone (SelectMany):");
+foreach (var row in OrderQueries.AllPurchasedProducts(SampleData.Orders))
+{
+    Console.WriteLine($"  Zamowienie #{row.OrderId}: {row.ProductName} x{row.Quantity}");
+}
+
+Console.WriteLine("\n4) Srednia wartosc sprzedazy per kategoria (GroupBy + agregacja):");
+foreach (var row in OrderQueries.AverageValuePerCategory(SampleData.Orders))
+{
+    Console.WriteLine($"  {row.Category}: srednia {row.AverageLineValue:F2} zl, suma {row.TotalLineValue} zl");
+}
+
+Console.WriteLine("\n5) Klienci wraz z liczba zamowien, wliczajac klientow bez zamowien (GroupJoin):");
+foreach (var row in OrderQueries.CustomersWithOrders(SampleData.Customers, SampleData.Orders))
+{
+    Console.WriteLine($"  {row.CustomerName}: {row.OrderCount} zamowien, wydal {row.TotalSpent} zl");
+}
+
+Console.WriteLine("\n6) Ulubiona kategoria per klient (mixed syntax):");
+foreach (var row in OrderQueries.FavoriteCategoryPerCustomer(SampleData.Orders))
+{
+    Console.WriteLine($"  {row.CustomerName}: {row.FavoriteCategory}");
+}
