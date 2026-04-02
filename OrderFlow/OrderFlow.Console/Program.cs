@@ -138,3 +138,58 @@ foreach (var row in OrderQueries.FavoriteCategoryPerCustomer(SampleData.Orders))
 {
     Console.WriteLine($"  {row.CustomerName}: {row.FavoriteCategory}");
 }
+
+// ============================================================
+// Laboratorium 2 - Zadanie 1: Zdarzenia w procesie zamowienia
+// ============================================================
+Console.WriteLine("\n\n========== LAB2 ZADANIE 1: Zdarzenia ==========");
+
+var pipeline = new OrderPipeline();
+var logger = new ConsoleLoggerSubscriber();
+var emailNotifier = new EmailNotifierSubscriber();
+var statsSubscriber = new StatsSubscriber();
+
+pipeline.StatusChanged += logger.OnStatusChanged;
+pipeline.StatusChanged += emailNotifier.OnStatusChanged;
+pipeline.StatusChanged += statsSubscriber.OnStatusChanged;
+pipeline.ValidationCompleted += logger.OnValidationCompleted;
+pipeline.ValidationCompleted += statsSubscriber.OnValidationCompleted;
+
+// Dedykowane zamowienia demo - niezalezne od danych zmienianych w Lab1, zeby pelny
+// lancuch New -> Validated -> Processing -> Completed byl widoczny od poczatku.
+var pipelineOrders = new List<Order>
+{
+    new()
+    {
+        Id = 101,
+        Customer = SampleData.Customers[0],
+        OrderDate = DateTime.Now,
+        Status = OrderStatus.New,
+        Items = new List<OrderItem> { new() { Product = SampleData.Products[0], Quantity = 1 } }
+    },
+    new()
+    {
+        Id = 102,
+        Customer = SampleData.Customers[1],
+        OrderDate = DateTime.Now,
+        Status = OrderStatus.New,
+        Items = new List<OrderItem> { new() { Product = SampleData.Products[2], Quantity = 2 } }
+    },
+    new()
+    {
+        Id = 103,
+        Customer = SampleData.Customers[3],
+        OrderDate = DateTime.Now,
+        Status = OrderStatus.New,
+        Items = new List<OrderItem>() // brak pozycji -> walidacja nie przejdzie
+    }
+};
+
+foreach (var order in pipelineOrders)
+{
+    Console.WriteLine($"\n>>> Przetwarzanie zamowienia #{order.Id}");
+    pipeline.ProcessOrder(order);
+}
+
+Console.WriteLine();
+statsSubscriber.PrintSummary();
