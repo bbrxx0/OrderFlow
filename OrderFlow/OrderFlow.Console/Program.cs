@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using OrderFlow.Console.Data;
 using OrderFlow.Console.Models;
 using OrderFlow.Console.Services;
@@ -193,3 +194,28 @@ foreach (var order in pipelineOrders)
 
 Console.WriteLine();
 statsSubscriber.PrintSummary();
+
+// ============================================================
+// Laboratorium 2 - Zadanie 2: Asynchroniczne pobieranie danych
+// ============================================================
+Console.WriteLine("\n\n========== LAB2 ZADANIE 2: Async/await ==========");
+
+var simulator = new ExternalServiceSimulator();
+var asyncDemoOrders = SampleData.Orders.Take(4).ToList();
+
+Console.WriteLine("\n--- Przetwarzanie SEKWENCYJNE ---");
+var sequentialStopwatch = Stopwatch.StartNew();
+foreach (var order in asyncDemoOrders)
+{
+    await simulator.ProcessOrderAsync(order);
+}
+sequentialStopwatch.Stop();
+Console.WriteLine($"Czas calkowity (sekwencyjnie): {sequentialStopwatch.ElapsedMilliseconds} ms");
+
+Console.WriteLine("\n--- Przetwarzanie ROWNOLEGLE (max 3 jednoczesnie, SemaphoreSlim) ---");
+var parallelStopwatch = Stopwatch.StartNew();
+await simulator.ProcessMultipleOrdersAsync(asyncDemoOrders);
+parallelStopwatch.Stop();
+Console.WriteLine($"Czas calkowity (rownolegle): {parallelStopwatch.ElapsedMilliseconds} ms");
+
+Console.WriteLine($"\nPorownanie: sekwencyjnie {sequentialStopwatch.ElapsedMilliseconds} ms vs rownolegle {parallelStopwatch.ElapsedMilliseconds} ms");
