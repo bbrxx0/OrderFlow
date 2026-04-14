@@ -219,3 +219,43 @@ parallelStopwatch.Stop();
 Console.WriteLine($"Czas calkowity (rownolegle): {parallelStopwatch.ElapsedMilliseconds} ms");
 
 Console.WriteLine($"\nPorownanie: sekwencyjnie {sequentialStopwatch.ElapsedMilliseconds} ms vs rownolegle {parallelStopwatch.ElapsedMilliseconds} ms");
+
+// ============================================================
+// Laboratorium 2 - Zadanie 3: Thread safety w statystykach
+// ============================================================
+Console.WriteLine("\n\n========== LAB2 ZADANIE 3: Thread safety ==========");
+
+// Duzo "kopii" zamowien, zeby Parallel.ForEach mial realna szanse ujawnic race condition.
+var stressOrders = Enumerable.Range(0, 50).SelectMany(_ => SampleData.Orders).ToList();
+Console.WriteLine($"\nLiczba zamowien w tescie: {stressOrders.Count}");
+
+Console.WriteLine("\n--- BEZ synchronizacji (Parallel.ForEach, oczekiwane wyniki: niestabilne) ---");
+for (var run = 1; run <= 3; run++)
+{
+    var unsafeStats = new OrderStatisticsUnsafe();
+    try
+    {
+        Parallel.ForEach(stressOrders, order =>
+        {
+            var errors = OrderValidator.ValidateAll(order);
+            unsafeStats.Record(order, errors);
+        });
+        Console.WriteLine($"  Przebieg {run}: TotalProcessed = {unsafeStats.TotalProcessed} (oczekiwane {stressOrders.Count})");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine($"  Przebieg {run}: WYJATEK {ex.GetType().Name} - to tez skutek braku synchronizacji (Dictionary).");
+    }
+}
+
+Console.WriteLine("\n--- Z synchronizacja (lock + Interlocked + ConcurrentDictionary, wyniki zawsze identyczne) ---");
+for (var run = 1; run <= 3; run++)
+{
+    var safeStats = new OrderStatistics();
+    Parallel.ForEach(stressOrders, order =>
+    {
+        var errors = OrderValidator.ValidateAll(order);
+        safeStats.Record(order, errors);
+    });
+    Console.WriteLine($"  Przebieg {run}: TotalProcessed = {safeStats.TotalProcessed} (oczekiwane {stressOrders.Count}), TotalRevenue = {safeStats.TotalRevenue} zl");
+}
