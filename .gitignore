@@ -2,3 +2,8 @@ bin/
 obj/
 *.user
 .vs/
+
+# Laboratorium 3: pliki danych generowane w runtime, nie naleza do repo
+data/
+inbox/
+*.tmp

@@ -2,6 +2,7 @@ using System.Diagnostics;
 using OrderFlow.Console.Data;
 using OrderFlow.Console.Models;
 using OrderFlow.Console.Services;
+using OrderFlow.Console.Persistence;
 
 // ============================================================
 // Zadanie 1 - Model domenowy i dane testowe
@@ -259,3 +260,28 @@ for (var run = 1; run <= 3; run++)
     });
     Console.WriteLine($"  Przebieg {run}: TotalProcessed = {safeStats.TotalProcessed} (oczekiwane {stressOrders.Count}), TotalRevenue = {safeStats.TotalRevenue} zl");
 }
+
+// ============================================================
+// Laboratorium 3 - Zadanie 1: Repozytorium JSON/XML
+// ============================================================
+Console.WriteLine("\n\n========== LAB3 ZADANIE 1: Repozytorium JSON/XML ==========");
+
+var repository = new OrderRepository();
+var jsonPath = Path.Combine("data", "orders.json");
+var xmlPath = Path.Combine("data", "orders.xml");
+
+await repository.SaveToJsonAsync(SampleData.Orders, jsonPath);
+await repository.SaveToXmlAsync(SampleData.Orders, xmlPath);
+Console.WriteLine($"Zapisano {SampleData.Orders.Count} zamowien do {jsonPath} i {xmlPath}");
+
+var loadedFromJson = await repository.LoadFromJsonAsync(jsonPath);
+var loadedFromXml = await repository.LoadFromXmlAsync(xmlPath);
+
+Console.WriteLine("\nRound-trip (zapis -> odczyt):");
+Console.WriteLine($"  Oryginal: {SampleData.Orders.Count} zamowien, suma {SampleData.Orders.Sum(o => o.TotalAmount)} zl");
+Console.WriteLine($"  Z JSON:   {loadedFromJson.Count} zamowien, suma {loadedFromJson.Sum(o => o.TotalAmount)} zl");
+Console.WriteLine($"  Z XML:    {loadedFromXml.Count} zamowien, suma {loadedFromXml.Sum(o => o.TotalAmount)} zl");
+
+Console.WriteLine("\nBrak pliku - LoadFrom...Async ma zwrocic pusta liste zamiast rzucac wyjatek:");
+var missingOrders = await repository.LoadFromJsonAsync(Path.Combine("data", "nieistniejacy.json"));
+Console.WriteLine($"  Wynik: {missingOrders.Count} elementow (oczekiwane 0)");
