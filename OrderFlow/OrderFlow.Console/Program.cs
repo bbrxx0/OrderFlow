@@ -285,3 +285,18 @@ Console.WriteLine($"  Z XML:    {loadedFromXml.Count} zamowien, suma {loadedFrom
 Console.WriteLine("\nBrak pliku - LoadFrom...Async ma zwrocic pusta liste zamiast rzucac wyjatek:");
 var missingOrders = await repository.LoadFromJsonAsync(Path.Combine("data", "nieistniejacy.json"));
 Console.WriteLine($"  Wynik: {missingOrders.Count} elementow (oczekiwane 0)");
+
+// ============================================================
+// Laboratorium 3 - Zadanie 2: Raport XML (LINQ to XML)
+// ============================================================
+Console.WriteLine("\n\n========== LAB3 ZADANIE 2: Raport XML (LINQ to XML) ==========");
+
+var reportBuilder = new XmlReportBuilder();
+var report = reportBuilder.BuildReport(SampleData.Orders);
+var reportPath = Path.Combine("data", "report.xml");
+await reportBuilder.SaveReportAsync(report, reportPath);
+Console.WriteLine($"Raport zapisany do {reportPath}:\n");
+Console.WriteLine(report.ToString());
+
+var highValueIds = await reportBuilder.FindHighValueOrderIdsAsync(reportPath, 1000m);
+Console.WriteLine($"\nZamowienia o kwocie > 1000 zl (odczytane z pliku XML, nie z pamieci): {string.Join(", ", highValueIds)}");
