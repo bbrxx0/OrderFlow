@@ -3,6 +3,7 @@ using OrderFlow.Console.Data;
 using OrderFlow.Console.Models;
 using OrderFlow.Console.Services;
 using OrderFlow.Console.Persistence;
+using OrderFlow.Console.Watchers;
 
 // ============================================================
 // Zadanie 1 - Model domenowy i dane testowe
@@ -300,3 +301,43 @@ Console.WriteLine(report.ToString());
 
 var highValueIds = await reportBuilder.FindHighValueOrderIdsAsync(reportPath, 1000m);
 Console.WriteLine($"\nZamowienia o kwocie > 1000 zl (odczytane z pliku XML, nie z pamieci): {string.Join(", ", highValueIds)}");
+
+// ============================================================
+// Laboratorium 3 - Zadanie 3: InboxWatcher (FileSystemWatcher)
+// ============================================================
+Console.WriteLine("\n\n========== LAB3 ZADANIE 3: InboxWatcher ==========");
+
+var inboxPath = "inbox";
+using var inboxWatcher = new InboxWatcher(inboxPath, pipeline); // ten sam pipeline + subskrybenci co w LAB2 ZADANIE 1
+inboxWatcher.Start();
+
+for (var batch = 1; batch <= 2; batch++)
+{
+    var batchOrders = new List<Order>
+    {
+        new()
+        {
+            Id = 200 + batch * 10 + 1,
+            Customer = SampleData.Customers[batch % SampleData.Customers.Count],
+            OrderDate = DateTime.Now,
+            Status = OrderStatus.New,
+            Items = new List<OrderItem> { new() { Product = SampleData.Products[0], Quantity = 1 } }
+        },
+        new()
+        {
+            Id = 200 + batch * 10 + 2,
+            Customer = SampleData.Customers[(batch + 1) % SampleData.Customers.Count],
+            OrderDate = DateTime.Now,
+            Status = OrderStatus.New,
+            Items = new List<OrderItem> { new() { Product = SampleData.Products[2], Quantity = 1 } }
+        }
+    };
+
+    var inboxFilePath = Path.Combine(inboxPath, $"batch-{batch}.json");
+    Console.WriteLine($"\n>>> Wrzucam plik testowy do inbox/: {Path.GetFileName(inboxFilePath)}");
+    await repository.SaveToJsonAsync(batchOrders, inboxFilePath);
+
+    await Task.Delay(3000);
+}
+
+Console.WriteLine("\nKoniec demo InboxWatcher.");

@@ -27,6 +27,14 @@ public class OrderPipeline
         ChangeStatus(order, OrderStatus.Completed);
     }
 
+    // Async wrapper na potrzeby InboxWatchera (Lab3) - przetwarzanie wyzwolone przez FileSystemWatcher
+    // dzieje sie w asynchronicznym kontekscie, wiec pipeline potrzebuje wejscia zwracajacego Task.
+    public Task ProcessOrderAsync(Order order)
+    {
+        ProcessOrder(order);
+        return Task.CompletedTask;
+    }
+
     private void ChangeStatus(Order order, OrderStatus newStatus)
     {
         var oldStatus = order.Status;
