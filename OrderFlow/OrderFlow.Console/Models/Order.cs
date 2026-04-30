@@ -9,6 +9,7 @@ public class Order
     [XmlAttribute("id")]
     public int Id { get; set; }
 
+    public int CustomerId { get; set; }
     public Customer Customer { get; set; } = default!;
     public List<OrderItem> Items { get; set; } = new();
 
@@ -16,6 +17,7 @@ public class Order
     public DateTime OrderDate { get; set; }
 
     public OrderStatus Status { get; set; }
+    public string? Notes { get; set; }
 
     // Wartosc wyliczana z Items - nie ma sensu jej zapisywac, wraca po odczycie automatycznie.
     [JsonIgnore]

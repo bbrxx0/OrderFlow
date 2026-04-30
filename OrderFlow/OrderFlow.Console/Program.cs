@@ -4,6 +4,7 @@ using OrderFlow.Console.Models;
 using OrderFlow.Console.Services;
 using OrderFlow.Console.Persistence;
 using OrderFlow.Console.Watchers;
+using Microsoft.EntityFrameworkCore;
 
 // ============================================================
 // Zadanie 1 - Model domenowy i dane testowe
@@ -165,22 +166,25 @@ var pipelineOrders = new List<Order>
     new()
     {
         Id = 101,
+        CustomerId = SampleData.Customers[0].Id,
         Customer = SampleData.Customers[0],
         OrderDate = DateTime.Now,
         Status = OrderStatus.New,
-        Items = new List<OrderItem> { new() { Product = SampleData.Products[0], Quantity = 1 } }
+        Items = new List<OrderItem> { new() { Product = SampleData.Products[0], Quantity = 1, UnitPrice = SampleData.Products[0].Price } }
     },
     new()
     {
         Id = 102,
+        CustomerId = SampleData.Customers[1].Id,
         Customer = SampleData.Customers[1],
         OrderDate = DateTime.Now,
         Status = OrderStatus.New,
-        Items = new List<OrderItem> { new() { Product = SampleData.Products[2], Quantity = 2 } }
+        Items = new List<OrderItem> { new() { Product = SampleData.Products[2], Quantity = 2, UnitPrice = SampleData.Products[2].Price } }
     },
     new()
     {
         Id = 103,
+        CustomerId = SampleData.Customers[3].Id,
         Customer = SampleData.Customers[3],
         OrderDate = DateTime.Now,
         Status = OrderStatus.New,
@@ -268,8 +272,8 @@ for (var run = 1; run <= 3; run++)
 Console.WriteLine("\n\n========== LAB3 ZADANIE 1: Repozytorium JSON/XML ==========");
 
 var repository = new OrderRepository();
-var jsonPath = Path.Combine("data", "orders.json");
-var xmlPath = Path.Combine("data", "orders.xml");
+var jsonPath = Path.Combine("appdata", "orders.json");
+var xmlPath = Path.Combine("appdata", "orders.xml");
 
 await repository.SaveToJsonAsync(SampleData.Orders, jsonPath);
 await repository.SaveToXmlAsync(SampleData.Orders, xmlPath);
@@ -284,7 +288,7 @@ Console.WriteLine($"  Z JSON:   {loadedFromJson.Count} zamowien, suma {loadedFro
 Console.WriteLine($"  Z XML:    {loadedFromXml.Count} zamowien, suma {loadedFromXml.Sum(o => o.TotalAmount)} zl");
 
 Console.WriteLine("\nBrak pliku - LoadFrom...Async ma zwrocic pusta liste zamiast rzucac wyjatek:");
-var missingOrders = await repository.LoadFromJsonAsync(Path.Combine("data", "nieistniejacy.json"));
+var missingOrders = await repository.LoadFromJsonAsync(Path.Combine("appdata", "nieistniejacy.json"));
 Console.WriteLine($"  Wynik: {missingOrders.Count} elementow (oczekiwane 0)");
 
 // ============================================================
@@ -294,7 +298,7 @@ Console.WriteLine("\n\n========== LAB3 ZADANIE 2: Raport XML (LINQ to XML) =====
 
 var reportBuilder = new XmlReportBuilder();
 var report = reportBuilder.BuildReport(SampleData.Orders);
-var reportPath = Path.Combine("data", "report.xml");
+var reportPath = Path.Combine("appdata", "report.xml");
 await reportBuilder.SaveReportAsync(report, reportPath);
 Console.WriteLine($"Raport zapisany do {reportPath}:\n");
 Console.WriteLine(report.ToString());
@@ -318,18 +322,20 @@ for (var batch = 1; batch <= 2; batch++)
         new()
         {
             Id = 200 + batch * 10 + 1,
+            CustomerId = SampleData.Customers[batch % SampleData.Customers.Count].Id,
             Customer = SampleData.Customers[batch % SampleData.Customers.Count],
             OrderDate = DateTime.Now,
             Status = OrderStatus.New,
-            Items = new List<OrderItem> { new() { Product = SampleData.Products[0], Quantity = 1 } }
+            Items = new List<OrderItem> { new() { Product = SampleData.Products[0], Quantity = 1, UnitPrice = SampleData.Products[0].Price } }
         },
         new()
         {
             Id = 200 + batch * 10 + 2,
+            CustomerId = SampleData.Customers[(batch + 1) % SampleData.Customers.Count].Id,
             Customer = SampleData.Customers[(batch + 1) % SampleData.Customers.Count],
             OrderDate = DateTime.Now,
             Status = OrderStatus.New,
-            Items = new List<OrderItem> { new() { Product = SampleData.Products[2], Quantity = 1 } }
+            Items = new List<OrderItem> { new() { Product = SampleData.Products[2], Quantity = 1, UnitPrice = SampleData.Products[2].Price } }
         }
     };
 
@@ -341,3 +347,15 @@ for (var batch = 1; batch <= 2; batch++)
 }
 
 Console.WriteLine("\nKoniec demo InboxWatcher.");
+
+// ============================================================
+// Laboratorium 4 - Zadanie 1: DbContext, relacje, migracje
+// ============================================================
+Console.WriteLine("\n\n========== LAB4 ZADANIE 1: EF Core - DbContext i migracje ==========");
+
+await using (var migrationContext = new OrderFlowContext())
+{
+    await migrationContext.Database.MigrateAsync();
+    var appliedMigrations = await migrationContext.Database.GetAppliedMigrationsAsync();
+    Console.WriteLine($"\nZaaplikowane migracje ({appliedMigrations.Count()}): {string.Join(", ", appliedMigrations)}");
+}

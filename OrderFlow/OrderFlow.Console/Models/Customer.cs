@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using System.Xml.Serialization;
 
 namespace OrderFlow.Console.Models;
 
@@ -10,4 +11,11 @@ public class Customer
 
     [JsonPropertyName("vip")]
     public bool IsVip { get; set; }
+
+    public string? Email { get; set; }
+
+    // Nawigacja EF (1:N od strony Customer) - ignorowana w JSON/XML (cykl Customer -> Orders -> Order -> Customer).
+    [JsonIgnore]
+    [XmlIgnore]
+    public List<Order> Orders { get; set; } = new();
 }

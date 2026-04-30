@@ -4,6 +4,12 @@ obj/
 .vs/
 
 # Laboratorium 3: pliki danych generowane w runtime, nie naleza do repo
-data/
+# (appdata, nie "data" - na Windows/NTFS "data" kolidowalby z folderem zrodlowym Data/)
+appdata/
 inbox/
 *.tmp
+
+# Laboratorium 4: plik bazy SQLite - generowany przez migracje, nie naleza do repo
+*.db
+*.db-shm
+*.db-wal
