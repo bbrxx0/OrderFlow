@@ -359,3 +359,82 @@ await using (var migrationContext = new OrderFlowContext())
     var appliedMigrations = await migrationContext.Database.GetAppliedMigrationsAsync();
     Console.WriteLine($"\nZaaplikowane migracje ({appliedMigrations.Count()}): {string.Join(", ", appliedMigrations)}");
 }
+
+// ============================================================
+// Laboratorium 4 - Zadanie 2: Seeding i CRUD
+// ============================================================
+Console.WriteLine("\n\n========== LAB4 ZADANIE 2: Seeding i CRUD ==========");
+
+await using (var db = new OrderFlowContext())
+{
+    var seeder = new DatabaseSeeder();
+    await seeder.SeedAsync(db);
+
+    // CREATE - nowe zamowienie z 2 pozycjami dla istniejacego klienta
+    var existingCustomer = await db.Customers.FirstAsync(c => c.Name == "Jan Kowalski");
+    var laptop = await db.Products.FirstAsync(p => p.Name == "Laptop");
+    var mouse = await db.Products.FirstAsync(p => p.Name == "Mouse");
+
+    var newOrder = new Order
+    {
+        CustomerId = existingCustomer.Id,
+        OrderDate = DateTime.Now,
+        Status = OrderStatus.New,
+        Items = new List<OrderItem>
+        {
+            new() { ProductId = laptop.Id, Quantity = 1, UnitPrice = laptop.Price },
+            new() { ProductId = mouse.Id, Quantity = 1, UnitPrice = mouse.Price }
+        }
+    };
+    db.Orders.Add(newOrder);
+    await db.SaveChangesAsync();
+    Console.WriteLine($"\n[CREATE] Dodano zamowienie #{newOrder.Id} z {newOrder.Items.Count} pozycjami dla {existingCustomer.Name}.");
+
+    // READ - zamowienia z Include na Customer i Items.Product
+    Console.WriteLine("\n[READ] Zamowienia z bazy (Include Customer + Items.Product):");
+    var allOrders = await db.Orders
+        .Include(o => o.Customer)
+        .Include(o => o.Items).ThenInclude(i => i.Product)
+        .ToListAsync();
+
+    foreach (var order in allOrders)
+    {
+        Console.WriteLine($"  #{order.Id} | {order.Customer.Name} | {order.Status} | {order.Items.Count} pozycji | {order.TotalAmount} zl");
+    }
+
+    // UPDATE - status New -> Processing + Notes na zamowieniu, ktore wlasnie utworzylismy
+    var orderToUpdate = allOrders.First(o => o.Id == newOrder.Id);
+    orderToUpdate.Status = OrderStatus.Processing;
+    orderToUpdate.Notes = "Zaktualizowano w demo CRUD (Lab4 Zadanie2).";
+    await db.SaveChangesAsync();
+    Console.WriteLine($"\n[UPDATE] Zamowienie #{orderToUpdate.Id}: status -> {orderToUpdate.Status}, Notes = \"{orderToUpdate.Notes}\".");
+
+    // DELETE - usuniecie zamowienia o statusie Cancelled
+    var cancelledOrder = await db.Orders.FirstOrDefaultAsync(o => o.Status == OrderStatus.Cancelled);
+    if (cancelledOrder is not null)
+    {
+        db.Orders.Remove(cancelledOrder);
+        await db.SaveChangesAsync();
+        Console.WriteLine($"\n[DELETE] Usunieto zamowienie #{cancelledOrder.Id} (status Cancelled).");
+    }
+
+}
+
+// DELETE - probuj usunac klienta, ktory ma zamowienia -> DeleteBehavior.Restrict powinien to odrzucic.
+// Swiezy, osobny kontekst - zeby Order powiazane z tym klientem nie byly juz wczesniej zaladowane
+// do change trackera (inaczej EF Core wykryje zerwana relacje sam, zanim zapytanie trafi do bazy).
+await using (var deleteAttemptContext = new OrderFlowContext())
+{
+    var customerWithOrders = await deleteAttemptContext.Customers.FirstAsync(c => c.Name == "Anna Nowak");
+    Console.WriteLine($"\n[DELETE] Probuje usunac klienta {customerWithOrders.Name} (ma zamowienia, DeleteBehavior.Restrict):");
+    deleteAttemptContext.Customers.Remove(customerWithOrders);
+    try
+    {
+        await deleteAttemptContext.SaveChangesAsync();
+        Console.WriteLine("  Usunieto - to nie powinno sie zdarzyc!");
+    }
+    catch (DbUpdateException ex)
+    {
+        Console.WriteLine($"  Operacja odrzucona przez baze (FK RESTRICT): {ex.InnerException?.Message ?? ex.Message}");
+    }
+}
