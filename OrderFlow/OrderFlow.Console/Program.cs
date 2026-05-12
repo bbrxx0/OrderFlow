@@ -438,3 +438,98 @@ await using (var deleteAttemptContext = new OrderFlowContext())
         Console.WriteLine($"  Operacja odrzucona przez baze (FK RESTRICT): {ex.InnerException?.Message ?? ex.Message}");
     }
 }
+
+// ============================================================
+// Laboratorium 4 - Zadanie 3: Zapytania i transakcje
+// ============================================================
+Console.WriteLine("\n\n========== LAB4 ZADANIE 3: Zapytania LINQ i transakcje ==========");
+
+await using (var db = new OrderFlowContext())
+{
+    Console.WriteLine("\n1) Zamowienia VIP o kwocie > 500 zl:");
+    var vipOrders = await DbQueries.VipOrdersAboveThreshold(db, 500m).ToListAsync();
+    foreach (var order in vipOrders)
+    {
+        Console.WriteLine($"  #{order.Id} | {order.Customer.Name} | {order.Items.Sum(i => i.UnitPrice * i.Quantity)} zl");
+    }
+
+    Console.WriteLine("\n2) Ranking klientow wg lacznej wartosci zamowien:");
+    var ranking = await DbQueries.CustomerRanking(db);
+    foreach (var entry in ranking)
+    {
+        Console.WriteLine($"  {entry.CustomerName}: {entry.TotalRevenue} zl");
+    }
+
+    Console.WriteLine("\n3) Srednia wartosc zamowienia per miasto klienta:");
+    var cityAverages = await DbQueries.AverageOrderValuePerCity(db).ToListAsync();
+    foreach (var entry in cityAverages)
+    {
+        Console.WriteLine($"  {entry.City}: {entry.AverageOrderValue:F2} zl");
+    }
+
+    Console.WriteLine("\n4) Produkty, ktore nigdy nie zostaly zamowione:");
+    var neverOrdered = await DbQueries.NeverOrderedProducts(db).ToListAsync();
+    if (neverOrdered.Count == 0)
+    {
+        Console.WriteLine("  (brak - wszystkie produkty zostaly kiedys zamowione)");
+    }
+    foreach (var product in neverOrdered)
+    {
+        Console.WriteLine($"  {product.Name} ({product.Category})");
+    }
+
+    Console.WriteLine("\n5) Dynamiczne zapytanie - status=New, minAmount=100:");
+    var dynamicResults = await DbQueries.SearchOrders(db, OrderStatus.New, 100m).ToListAsync();
+    foreach (var order in dynamicResults)
+    {
+        Console.WriteLine($"  #{order.Id} | {order.Customer.Name} | {order.Status} | {order.Items.Sum(i => i.UnitPrice * i.Quantity)} zl");
+    }
+}
+
+// Transakcja: scenariusz sukcesu i niepowodzenia (Notebook ma celowo niski Stock=3 w seedzie).
+await using (var db = new OrderFlowContext())
+{
+    var customer = await db.Customers.FirstAsync(c => c.Name == "Piotr Zielinski");
+    var headphones = await db.Products.FirstAsync(p => p.Name == "Headphones");
+    var notebook = await db.Products.FirstAsync(p => p.Name == "Notebook (papierowy)");
+
+    var successOrder = new Order
+    {
+        CustomerId = customer.Id,
+        OrderDate = DateTime.Now,
+        Status = OrderStatus.New,
+        Items = new List<OrderItem> { new() { ProductId = headphones.Id, Quantity = 2, UnitPrice = headphones.Price } }
+    };
+
+    var failingOrder = new Order
+    {
+        CustomerId = customer.Id,
+        OrderDate = DateTime.Now,
+        Status = OrderStatus.New,
+        // Notebook ma Stock=3 - zamowienie 5 sztuk musi sie nie powiesc.
+        Items = new List<OrderItem> { new() { ProductId = notebook.Id, Quantity = 5, UnitPrice = notebook.Price } }
+    };
+
+    db.Orders.AddRange(successOrder, failingOrder);
+    await db.SaveChangesAsync();
+
+    Console.WriteLine($"\n--- Scenariusz sukcesu: zamowienie #{successOrder.Id} (Headphones x2, stan przed = {headphones.Stock}) ---");
+    await OrderTransactionProcessor.ProcessOrderAsync(db, successOrder.Id);
+    var headphonesAfter = await db.Products.AsNoTracking().FirstAsync(p => p.Id == headphones.Id);
+    var successOrderAfter = await db.Orders.AsNoTracking().FirstAsync(o => o.Id == successOrder.Id);
+    Console.WriteLine($"  Wynik: status={successOrderAfter.Status}, stan Headphones {headphones.Stock} -> {headphonesAfter.Stock}");
+
+    Console.WriteLine($"\n--- Scenariusz niepowodzenia: zamowienie #{failingOrder.Id} (Notebook x5, stan przed = {notebook.Stock}) ---");
+    try
+    {
+        await OrderTransactionProcessor.ProcessOrderAsync(db, failingOrder.Id);
+    }
+    catch (InvalidOperationException ex)
+    {
+        Console.WriteLine($"  Wyjatek (oczekiwany): {ex.Message}");
+    }
+
+    var notebookAfter = await db.Products.AsNoTracking().FirstAsync(p => p.Id == notebook.Id);
+    var failingOrderAfter = await db.Orders.AsNoTracking().FirstAsync(o => o.Id == failingOrder.Id);
+    Console.WriteLine($"  Po rollbacku: status={failingOrderAfter.Status} (oczekiwane New), stan Notebook {notebook.Stock} -> {notebookAfter.Stock} (bez zmian)");
+}

@@ -15,12 +15,12 @@ public class DatabaseSeeder
 
         var products = new List<Product>
         {
-            new() { Name = "Laptop", Category = "Electronics", Price = 4000 },
-            new() { Name = "Mouse", Category = "Electronics", Price = 100 },
-            new() { Name = "Desk", Category = "Furniture", Price = 800 },
-            new() { Name = "Chair", Category = "Furniture", Price = 500 },
-            new() { Name = "Headphones", Category = "Electronics", Price = 300 },
-            new() { Name = "Notebook (papierowy)", Category = "Books", Price = 25 }
+            new() { Name = "Laptop", Category = "Electronics", Price = 4000, Stock = 15 },
+            new() { Name = "Mouse", Category = "Electronics", Price = 100, Stock = 50 },
+            new() { Name = "Desk", Category = "Furniture", Price = 800, Stock = 10 },
+            new() { Name = "Chair", Category = "Furniture", Price = 500, Stock = 20 },
+            new() { Name = "Headphones", Category = "Electronics", Price = 300, Stock = 25 },
+            new() { Name = "Notebook (papierowy)", Category = "Books", Price = 25, Stock = 3 } // celowo niski stan - demo rollbacku w Lab4 Zadanie3
         };
 
         var customers = new List<Customer>
