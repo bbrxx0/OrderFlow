@@ -13,6 +13,11 @@ public class DiscountCalculator
             rate += 0.10m;
         }
 
+        if (orderAmount > 1000m)
+        {
+            rate += 0.05m;
+        }
+
         return orderAmount * rate;
     }
 }
