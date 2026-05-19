@@ -45,4 +45,18 @@ public class DiscountCalculatorTests
         // Assert
         Assert.Equal(75m, discount); // 5% z 1500
     }
+
+    [Fact]
+    public void CalculateDiscount_KlientVipZamowieniePowyzej5000_LaczyTrzyRabaty()
+    {
+        // Arrange
+        var calculator = new DiscountCalculator();
+        var customer = TestData.CreateCustomer(isVip: true);
+
+        // Act
+        var discount = calculator.CalculateDiscount(customer, 6000m);
+
+        // Assert
+        Assert.Equal(1200m, discount); // 10% (VIP) + 5% (>1000) + 5% (VIP > 5000) = 20% z 6000
+    }
 }
