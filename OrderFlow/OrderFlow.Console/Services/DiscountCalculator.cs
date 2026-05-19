@@ -18,6 +18,11 @@ public class DiscountCalculator
             rate += 0.05m;
         }
 
+        if (customer.IsVip && orderAmount > 5000m)
+        {
+            rate += 0.05m;
+        }
+
         return orderAmount * rate;
     }
 }
