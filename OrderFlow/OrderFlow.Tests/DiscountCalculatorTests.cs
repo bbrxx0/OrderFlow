@@ -59,4 +59,20 @@ public class DiscountCalculatorTests
         // Assert
         Assert.Equal(1200m, discount); // 10% (VIP) + 5% (>1000) + 5% (VIP > 5000) = 20% z 6000
     }
+
+    [Theory]
+    [InlineData(0.20, 0.20)]
+    [InlineData(0.25, 0.25)]
+    [InlineData(0.30, 0.25)]
+    public void Cap_StawkaRabatu_NigdyNiePrzekraczaMaksimum(double rawRate, double expectedRate)
+    {
+        // Arrange
+        var rate = (decimal)rawRate;
+
+        // Act
+        var capped = DiscountCalculator.Cap(rate);
+
+        // Assert
+        Assert.Equal((decimal)expectedRate, capped);
+    }
 }
