@@ -23,6 +23,8 @@ public class DiscountCalculator
             rate += 0.05m;
         }
 
-        return orderAmount * rate;
+        return orderAmount * Cap(rate);
     }
+
+    internal static decimal Cap(decimal rate) => Math.Min(rate, 0.25m);
 }
