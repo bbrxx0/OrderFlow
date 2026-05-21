@@ -75,4 +75,32 @@ public class DiscountCalculatorTests
         // Assert
         Assert.Equal((decimal)expectedRate, capped);
     }
+
+    [Fact]
+    public void CalculateDiscount_KwotaDokladnieNaProgu1000_NieDoliczaBonusu()
+    {
+        // Arrange - "powyzej 1000 zl" oznacza scisle wieksza, wiec dokladnie 1000 nie kwalifikuje sie do bonusu
+        var calculator = new DiscountCalculator();
+        var customer = TestData.CreateCustomer(isVip: false);
+
+        // Act
+        var discount = calculator.CalculateDiscount(customer, 1000m);
+
+        // Assert
+        Assert.Equal(0m, discount);
+    }
+
+    [Fact]
+    public void CalculateDiscount_VipDokladnieNaProgu5000_NieDoliczaDodatkowegoBonusu()
+    {
+        // Arrange
+        var calculator = new DiscountCalculator();
+        var customer = TestData.CreateCustomer(isVip: true);
+
+        // Act
+        var discount = calculator.CalculateDiscount(customer, 5000m);
+
+        // Assert
+        Assert.Equal(750m, discount); // 10% (VIP) + 5% (>1000) = 15% z 5000, bez dodatkowego bonusu VIP>5000
+    }
 }
