@@ -533,3 +533,31 @@ await using (var db = new OrderFlowContext())
     var failingOrderAfter = await db.Orders.AsNoTracking().FirstAsync(o => o.Id == failingOrder.Id);
     Console.WriteLine($"  Po rollbacku: status={failingOrderAfter.Status} (oczekiwane New), stan Notebook {notebook.Stock} -> {notebookAfter.Stock} (bez zmian)");
 }
+
+// ============================================================
+// Laboratorium 5 - Zadanie 3: CurrencyService (NBP API) - przyklad uzycia
+// ============================================================
+Console.WriteLine("\n\n========== LAB5 ZADANIE 3: Kursy walut (NBP API) ==========");
+
+using var currencyHttpClient = new HttpClient { BaseAddress = new Uri("https://api.nbp.pl/") };
+var currencyService = new CurrencyService(currencyHttpClient);
+var currencyConverter = new OrderCurrencyConverter(currencyService);
+
+await using (var db = new OrderFlowContext())
+{
+    var ordersForConversion = await db.Orders.Include(o => o.Items).Take(3).ToListAsync();
+
+    foreach (var order in ordersForConversion)
+    {
+        try
+        {
+            var usd = await currencyConverter.ConvertOrderTotalAsync(order, "USD");
+            var eur = await currencyConverter.ConvertOrderTotalAsync(order, "EUR");
+            Console.WriteLine($"  #{order.Id}: {order.TotalAmount} PLN = {usd:F2} USD = {eur:F2} EUR");
+        }
+        catch (CurrencyServiceException ex)
+        {
+            Console.WriteLine($"  #{order.Id}: blad pobierania kursu waluty - {ex.Message}");
+        }
+    }
+}
